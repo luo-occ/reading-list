@@ -1,0 +1,19 @@
+version: '3.8'
+services:
+  reading-list:
+    container_name: cc-reading-list
+    image: luoocc/cc-reading-list:latest
+    restart: unless-stopped
+    environment:
+      - TZ=Asia/Hong_Kong
+      - NOTION_TOKEN=${NOTION_TOKEN}
+      - NOTION_DATABASE_ID=${NOTION_DATABASE_ID}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - CRON_SCHEDULE=0 * * * *
+    networks:
+      - reading-list-net
+
+networks:
+  reading-list-net:
+    driver: bridge
+

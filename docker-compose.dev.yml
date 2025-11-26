@@ -1,0 +1,26 @@
+version: '3.8'
+services:
+  reading-list:
+    build:
+      context: .
+      target: builder
+    container_name: cc-reading-list
+    command: npm run dev
+    volumes:
+      - .:/app
+      - /app/node_modules
+    restart: unless-stopped
+    environment:
+      - TZ=Asia/Hong_Kong
+      - NODE_ENV=development
+      - NOTION_TOKEN=${NOTION_TOKEN}
+      - NOTION_DATABASE_ID=${NOTION_DATABASE_ID}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - CRON_SCHEDULE=*/5 * * * *
+    networks:
+      - reading-list-net
+
+networks:
+  reading-list-net:
+    driver: bridge
+

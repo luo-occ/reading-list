@@ -1,0 +1,44 @@
+{
+  "name": "cc-reading-list",
+  "version": "1.0.0",
+  "description": "AI-powered Notion reading list automation - collect, summarize and tag articles",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "ts-node src/index.ts",
+    "collect": "ts-node src/collect.ts",
+    "process": "ts-node src/process.ts",
+    "test:x": "ts-node src/test/x-collector.test.ts",
+    "test:full": "ts-node src/test/full.test.ts",
+    "postinstall": "playwright install chromium"
+  },
+  "keywords": [
+    "notion",
+    "automation",
+    "ai",
+    "reading-list",
+    "twitter",
+    "chrome",
+    "playwright"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@mozilla/readability": "^0.5.0",
+    "@notionhq/client": "^2.2.14",
+    "@types/node": "^20.11.19",
+    "@types/node-cron": "^3.0.11",
+    "axios": "^1.6.7",
+    "dotenv": "^16.4.5",
+    "jsdom": "^24.0.0",
+    "node-cron": "^3.0.3",
+    "openai": "^4.28.0",
+    "playwright": "^1.42.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.3.3"
+  },
+  "devDependencies": {
+    "@types/jsdom": "^21.1.6"
+  }
+}
