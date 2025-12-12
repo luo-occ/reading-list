@@ -3,7 +3,7 @@ import { NewReadingItem } from '../shared/types';
 import { log } from '../utils/log';
 
 /**
- * Write new items to Notion, skipping duplicates
+ * Write new items to Notion, skipping duplicates (checked by URL)
  */
 export async function writeItemsToNotion(items: NewReadingItem[]): Promise<number> {
   log(`[Notion Writer] Processing ${items.length} items...`);
@@ -32,4 +32,3 @@ export async function writeItemsToNotion(items: NewReadingItem[]): Promise<numbe
   log(`[Notion Writer] Added: ${addedCount}, Skipped (duplicates): ${skippedCount}`);
   return addedCount;
 }
-

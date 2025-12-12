@@ -4,8 +4,10 @@ import { ProcessedResult } from '../shared/types';
 import { errLog, log } from '../utils/log';
 import { ScrapedContent, truncateContent } from './scraper';
 
-const openai = new OpenAI({
-  apiKey: config.openai.apiKey,
+// Initialize LLM client (supports Qwen via DashScope or OpenAI)
+const llm = new OpenAI({
+  apiKey: config.llm.apiKey,
+  baseURL: config.llm.baseUrl,
 });
 
 const SYSTEM_PROMPT = `You are an AI assistant that analyzes articles and generates summaries with tags.
@@ -37,9 +39,7 @@ Response format (JSON only, no markdown):
 /**
  * Analyze content using AI and generate summary + tags
  */
-export async function analyzeContent(
-  content: ScrapedContent
-): Promise<ProcessedResult | null> {
+export async function analyzeContent(content: ScrapedContent): Promise<ProcessedResult | null> {
   try {
     const truncatedContent = truncateContent(content.content);
 
@@ -50,26 +50,32 @@ ${truncatedContent}
 
 Please analyze this article and provide a summary and relevant tags.`;
 
-    log('Calling OpenAI API...');
+    log(`Calling ${config.llm.provider} API (${config.llm.model})...`);
 
-    const response = await openai.chat.completions.create({
-      model: 'gpt-4o-mini',
+    const response = await llm.chat.completions.create({
+      model: config.llm.model,
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: userPrompt },
       ],
       temperature: 0.3,
       max_tokens: 500,
-      response_format: { type: 'json_object' },
     });
 
     const resultText = response.choices[0]?.message?.content;
     if (!resultText) {
-      errLog('ANALYZE_CONTENT', 'Empty response from OpenAI');
+      errLog('ANALYZE_CONTENT', 'Empty response from LLM');
       return null;
     }
 
-    const result = JSON.parse(resultText) as ProcessedResult;
+    // Extract JSON from response (Qwen might wrap in markdown code blocks)
+    const jsonMatch = resultText.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) {
+      errLog('ANALYZE_CONTENT', `No JSON found in response: ${resultText}`);
+      return null;
+    }
+
+    const result = JSON.parse(jsonMatch[0]) as ProcessedResult;
 
     // Validate result
     if (!result.summary || !Array.isArray(result.tags)) {
@@ -84,4 +90,3 @@ Please analyze this article and provide a summary and relevant tags.`;
     return null;
   }
 }
-

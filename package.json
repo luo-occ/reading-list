@@ -7,10 +7,16 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "dev": "ts-node src/index.ts",
+    "migrate": "ts-node src/migrate.ts",
+    "sync": "ts-node src/sync.ts",
     "collect": "ts-node src/collect.ts",
     "process": "ts-node src/process.ts",
     "test:x": "ts-node src/test/x-collector.test.ts",
+    "test:write-notion": "ts-node src/test/notion-writer.test.ts",
     "test:full": "ts-node src/test/full.test.ts",
+    "address": "ts-node src/address/index.ts",
+    "address:validate": "ts-node src/address/validate-only.ts",
+    "address:retry": "ts-node src/address/retry-errors.ts",
     "postinstall": "playwright install chromium"
   },
   "keywords": [

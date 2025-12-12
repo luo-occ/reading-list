@@ -2,10 +2,7 @@ import { notion } from './notion-client';
 import { config } from '../utils/config';
 import { ReadingItem, ProcessedResult, NewReadingItem } from './types';
 import { errLog, log } from '../utils/log';
-import {
-  PageObjectResponse,
-  QueryDatabaseResponse,
-} from '@notionhq/client/build/src/api-endpoints';
+import { PageObjectResponse, QueryDatabaseResponse } from '@notionhq/client/build/src/api-endpoints';
 
 /**
  * Fetch all unhandled reading items from the database
@@ -63,39 +60,89 @@ export async function urlExists(url: string): Promise<boolean> {
 }
 
 /**
- * Create a new reading item in Notion
+ * Create a new reading item in Notion with page content blocks
  */
 export async function createReadingItem(item: NewReadingItem): Promise<string | null> {
   try {
-    const response = await notion.pages.create({
-      parent: { database_id: config.notion.databaseId! },
-      properties: {
-        Name: {
-          title: [
+    // Build page properties
+    const properties: Record<string, any> = {
+      URL: {
+        url: item.url,
+      },
+      Source: {
+        select: {
+          name: item.source,
+        },
+      },
+    };
+
+    // Add Content if provided (e.g., tweet text for X bookmarks)
+    if (item.content) {
+      properties.Content = {
+        rich_text: [
+          {
+            type: 'text',
+            text: {
+              content: item.content.slice(0, 2000), // Notion rich_text limit
+            },
+          },
+        ],
+      };
+    }
+
+    // Add summary if provided
+    if (item.summary) {
+      properties.Summary = {
+        rich_text: [
+          {
+            type: 'text',
+            text: {
+              content: item.summary.slice(0, 2000),
+            },
+          },
+        ],
+      };
+    }
+
+    // Build page content blocks
+    const children: any[] = [];
+
+    // Add URL embed block
+    children.push({
+      object: 'block',
+      type: 'embed',
+      embed: {
+        url: item.url,
+      },
+    });
+
+    // Add extra data as JSON code block if provided
+    if (item.extra) {
+      children.push({
+        object: 'block',
+        type: 'code',
+        code: {
+          rich_text: [
             {
+              type: 'text',
               text: {
-                content: item.name.slice(0, 2000),
+                content: JSON.stringify(item.extra, null, 2),
               },
             },
           ],
+          language: 'json',
         },
-        URL: {
-          url: item.url,
-        },
-        Source: {
-          select: {
-            name: item.source,
-          },
-        },
-        'AI handled': {
-          checkbox: false,
-        },
-        Read: {
-          checkbox: false,
-        },
-      },
+      });
+    }
+
+    // Create the page with blocks
+    const response = await notion.pages.create({
+      parent: { database_id: config.notion.databaseId! },
+      properties,
+      children,
     });
-    log(`Created new item: ${item.name}`);
+
+    log(`Created new item: ${item.url}`);
     return response.id;
   } catch (error) {
     errLog('CREATE_READING_ITEM', (error as Error).message);
@@ -170,10 +217,7 @@ function parsePageToReadingItem(page: PageObjectResponse): ReadingItem {
 /**
  * Update a reading item with AI-generated summary and tags
  */
-export async function updateReadingItem(
-  pageId: string,
-  result: ProcessedResult
-): Promise<boolean> {
+export async function updateReadingItem(pageId: string, result: ProcessedResult): Promise<boolean> {
   try {
     await notion.pages.update({
       page_id: pageId,
@@ -203,4 +247,3 @@ export async function updateReadingItem(
     return false;
   }
 }
-
